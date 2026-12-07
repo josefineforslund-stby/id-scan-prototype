@@ -11,8 +11,7 @@
 html,body{margin:0;height:100%;background:#0b0b0b;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;overscroll-behavior:none}
 button{font:inherit;color:inherit;cursor:pointer}
 .screen{position:relative;width:100%;max-width:430px;height:100vh;height:100dvh;margin:0 auto;overflow:hidden;background:#17120f}
-#video,#still{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#still{display:none}
+#video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .stage{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 5% 8vh;padding-bottom:8dvh;text-align:center}
 h1,.helper,.chipwrap{position:relative;z-index:2}
 h1{text-wrap:balance;margin:0 0 6px;font-size:17px;font-weight:600;line-height:1.3}
@@ -27,7 +26,17 @@ h1{text-wrap:balance;margin:0 0 6px;font-size:17px;font-weight:600;line-height:1
 .chip.show{opacity:1;transform:none}
 .link{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 6vh);bottom:calc(env(safe-area-inset-bottom) + 6dvh);background:none;border:0;padding:12px 16px;font-size:17px;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 .found .frame{border-color:var(--ok)}
-.found .line{background:var(--ok)}
+.found .line{display:none}
+h1,.helper{transition:opacity .3s ease}
+.found h1,.found .helper{opacity:0}
+.ok{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none}
+.found .ok{opacity:1}
+.ok svg{width:72px;height:72px}
+.found .ok svg{animation:pop .5s cubic-bezier(.2,.8,.2,1) both}
+.tick{stroke-dasharray:40;stroke-dashoffset:40}
+.found .tick{animation:draw .4s .18s ease-out forwards}
+@keyframes pop{from{transform:scale(.88);opacity:0}to{transform:none;opacity:1}}
+@keyframes draw{to{stroke-dashoffset:0}}
 .found .link{display:none}
 .tbtn{z-index:5;position:absolute;top:calc(env(safe-area-inset-top) + 10px);right:12px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.16);opacity:.45;font-size:18px;line-height:1}
 .tpanel{z-index:6;position:absolute;top:calc(env(safe-area-inset-top) + 54px);right:12px;display:none;flex-direction:column;gap:2px;min-width:190px;padding:8px;border-radius:12px;background:rgba(20,20,20,.94)}
@@ -40,21 +49,40 @@ h1{text-wrap:balance;margin:0 0 6px;font-size:17px;font-weight:600;line-height:1
 .overlay p{margin:0;max-width:300px;font-size:15px;line-height:1.5;color:rgba(255,255,255,.75)}
 .btn{display:inline-block;width:100%;max-width:300px;padding:14px 18px;border:0;border-radius:14px;background:#fff;color:#111;font-size:16px;font-weight:600;text-align:center}
 .btn.alt{background:rgba(255,255,255,.14);color:#fff;font-weight:500}
-#err{display:none;color:#ffb4a8}
+
+.selector{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;justify-content:space-between;background:#fff;color:#121110;font-family:"Strawberry Sans Text",-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif}
+.tb{display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 8px) 16px 12px}
+.tb-title{font-size:16px;line-height:24px;font-weight:700}
+.gbtn{position:relative;width:40px;height:40px;padding:0;display:flex;align-items:center;justify-content:center;border:0;border-radius:100px;background:rgba(255,255,255,.1);box-shadow:1.25px 0 2px -.75px rgba(18,17,16,.05),-1.25px 0 2px -.75px rgba(18,17,16,.09),0 0 2px rgba(18,17,16,.09),0 8px 15px rgba(18,17,16,.02);color:#121110}
+.sel-body{flex:1;overflow:auto;padding:32px 16px 0}
+.sel-head h2{text-wrap:balance;margin:0 0 8px;font-family:"Strawberry Sans Display","Strawberry Sans Text",-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;font-size:24px;line-height:32px;font-weight:500;color:#121110}
+.sel-head p{margin:0;font-size:16px;line-height:24px;color:#403d3b}
+.opts{display:flex;flex-direction:column;gap:12px;margin-top:40px}
+.opt{display:flex;align-items:flex-start;gap:16px;width:100%;padding:24px 16px;border:1px solid #d8d4d0;border-radius:16px;background:#fff;color:#000;font-size:16px;line-height:24px;font-weight:700;text-align:left;transition:border-color .15s,box-shadow .15s}
+.opt svg{flex:none}
+.opt.on{border-color:#121110;box-shadow:0 0 0 1px #121110}
+.opts.nudge .opt{animation:nudge .3s ease}
+@keyframes nudge{0%,100%{transform:none}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.sticky{display:flex;flex-direction:column;gap:12px;padding:16px 16px calc(24px + env(safe-area-inset-bottom));border-top:1px solid #f7f5f3;background:#fff}
+.sbtn{width:100%;height:48px;padding:12px 16px;border:0;border-radius:12px;font-size:16px;line-height:24px;font-weight:700;color:#121110}
+.sbtn.primary{background:#fc5e58}
+.sbtn.ghost{background:#f7f5f3}
+.toast{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 190px);z-index:30;padding:12px 16px;border-radius:12px;background:#121110;color:#fff;font-size:14px;line-height:20px;text-align:center;opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s;pointer-events:none}
+.toast.show{opacity:1;transform:none}
 .hidden{display:none!important}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.tick{stroke-dashoffset:0}}
 </style>
 </head>
 <body>
 <main class="screen" id="screen">
   <video id="video" playsinline muted autoplay></video>
-  <img id="still" alt="">
 
   <div class="stage">
-    <h1 id="title">Make sure the whole code is visible in the frame</h1>
+    <h1 id="title">Fit the code in the frame</h1>
     <p class="helper" id="helper">It's usually at the bottom, on the back of the ID.</p>
     <div class="frame" aria-hidden="true">
       <div class="line l3"></div><div class="line l2"></div><div class="line l1"></div>
+      <div class="ok"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="34" fill="#3ddc84"/><path class="tick" d="M22 37l10 10 18-20" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
     </div>
     <div class="chipwrap"><div class="chip" id="chip" aria-live="polite"></div></div>
   </div>
@@ -71,6 +99,7 @@ h1{text-wrap:balance;margin:0 0 6px;font-size:17px;font-weight:600;line-height:1
     <button id="tfound">Code found</button>
     <button id="tdet">Auto-detect: on</button>
     <small id="dstatus">Detection: waiting for camera</small>
+    <button id="tsel">Back to ID selector</button>
     <button id="treset">Reset</button>
   </div>
 
@@ -80,25 +109,38 @@ h1{text-wrap:balance;margin:0 0 6px;font-size:17px;font-weight:600;line-height:1
     <button class="btn" id="back">Back to scan</button>
   </div>
 
-  <div class="overlay" id="start">
-    <h2>ID scan prototype</h2>
-    <p>This shows the scan screen over a live view from your camera. Nothing is recorded or sent anywhere, and nothing is scanned.</p>
-    <p id="err"></p>
-    <button class="btn" id="cam">Start camera</button>
-    <label class="btn alt">Use a photo instead
-      <input id="photo" type="file" accept="image/*" capture="environment" hidden>
-    </label>
-    <button class="btn alt" id="skip">Show design only</button>
+  <div class="selector" id="selector">
+    <div class="tb">
+      <button class="gbtn" data-stub aria-label="Back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+      <div class="tb-title">Step 1 of 3</div>
+      <button class="gbtn" data-stub aria-label="Close"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="sel-body">
+      <div class="sel-head">
+        <h2>Which ID would you like to use?</h2>
+        <p>For everyone's safety, we ask guests to verify themselves. Your information is stored securely and not shared.</p>
+      </div>
+      <div class="opts" id="opts" role="radiogroup" aria-label="Type of ID">
+        <button class="opt" role="radio" aria-checked="false" data-id="passport"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#121110" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.6 3.8 5.6 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg><span>Passport</span></button>
+        <button class="opt" role="radio" aria-checked="false" data-id="idcard"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#121110" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/><path d="M6.5 14.5h3"/></svg><span>ID card</span></button>
+      </div>
+    </div>
+    <div class="sticky">
+      <button class="sbtn primary" id="cont">Continue</button>
+      <button class="sbtn ghost" data-stub>How identity verification works</button>
+    </div>
   </div>
+
+  <div class="toast" id="toast" role="status"></div>
 </main>
 
 <script>
 (function(){
   var $ = function(id){ return document.getElementById(id); };
-  var screen=$('screen'), video=$('video'), still=$('still'), chip=$('chip');
+  var screen=$('screen'), video=$('video'), chip=$('chip');
   var title=$('title'), helper=$('helper');
   var TEXT={
-    title:'Make sure the whole code is visible in the frame',
+    title:'Fit the code in the frame',
     helper:"It's usually at the bottom, on the back of the ID.",
     other:"Can't find the code? Try the other side."
   };
@@ -110,16 +152,16 @@ h1{text-wrap:balance;margin:0 0 6px;font-size:17px;font-weight:600;line-height:1
   }
   function render(){
     if(found){
-      title.textContent='Got it';
-      helper.textContent='Reading your details…';
-      setChip('');
+      title.textContent=TEXT.title;
+      helper.textContent=TEXT.helper;
+      setChip('Reading your details');
       screen.classList.add('found');
       return;
     }
     screen.classList.remove('found');
     title.textContent=TEXT.title;
     helper.textContent=TEXT.helper;
-    setChip(live || (hintShown ? TEXT.other : ''));
+    setChip(live || (hintShown && chosen!=='passport' ? TEXT.other : ''));
   }
   function startTimer(){
     clearTimeout(timer);
@@ -165,9 +207,9 @@ h1{text-wrap:balance;margin:0 0 6px;font-size:17px;font-weight:600;line-height:1
   }
   function looksLikeCode(text){
     var lines=text.split('\n').map(function(l){ return l.replace(/\s+/g,''); })
-      .filter(function(l){ return l.length>=20; });
-    var good=lines.filter(function(l){ return (l.match(/</g)||[]).length>=3; });
-    return {ok:good.length>=2, n:good.length};
+      .filter(function(l){ return l.length>=15; });
+    var good=lines.filter(function(l){ return (l.match(/</g)||[]).length>=2; });
+    return {ok:good.length>=2, weak:good.length>=1, n:good.length};
   }
   var cv=document.createElement('canvas');
   async function tick(){
@@ -176,27 +218,27 @@ h1{text-wrap:balance;margin:0 0 6px;font-size:17px;font-weight:600;line-height:1
       if(det.active&&det.on&&!found&&det.state==='ready'&&!document.hidden&&$('fallback').classList.contains('hidden')){
         var c=frameCrop();
         if(c){
-          cv.width=1000; cv.height=Math.max(60,Math.round(1000*c.sh/c.sw));
+          cv.width=900; cv.height=Math.max(60,Math.round(900*c.sh/c.sw));
           var ctx=cv.getContext('2d');
           try{ ctx.filter='grayscale(1) contrast(1.5)'; }catch(e){}
           ctx.drawImage(video,c.sx,c.sy,c.sw,c.sh,0,0,cv.width,cv.height);
           var r=await det.worker.recognize(cv);
           var res=looksLikeCode(r.data.text||'');
-          det.streak=res.ok?det.streak+1:0;
+          det.streak=res.ok?2:(res.weak?det.streak+1:0);
           setStatus('Detection: on ('+res.n+' code-like lines)');
           if(det.streak>=2) succeed();
         }
       }
     }catch(e){}
-    det.timer=setTimeout(tick,400);
+    det.timer=setTimeout(tick,120);
   }
   function startDetect(){
     det.active=true; det.streak=0;
     initDetect();
-    if(!det.timer) det.timer=setTimeout(tick,400);
+    if(!det.timer) det.timer=setTimeout(tick,120);
   }
   function begin(isLive){
-    $('start').classList.add('hidden');
+    $('selector').classList.add('hidden');
     startTimer(); render();
     if(isLive===true){ startDetect(); } else { setStatus('Detection: off (no live camera)'); }
   }
@@ -206,28 +248,51 @@ h1{text-wrap:balance;margin:0 0 6px;font-size:17px;font-weight:600;line-height:1
     startTimer(); render();
   }
 
-  $('cam').addEventListener('click', async function(){
-    var err=$('err'); err.style.display='none';
+  var chosen=null, busy=false;
+  function toast(t){
+    var el=$('toast'); el.textContent=t; el.classList.add('show');
+    clearTimeout(toast.t); toast.t=setTimeout(function(){ el.classList.remove('show'); },2400);
+  }
+  function applyType(){
+    var p=chosen==='passport';
+    TEXT.helper = p ? "It's at the bottom of the photo page." : "It's usually at the bottom, on the back of the ID.";
+    TEXT.other = p ? "Can't find the code? Check the photo page." : "Can't find the code? Try the other side.";
+    document.querySelector('.l3').style.display = p ? 'none' : '';
+  }
+  async function startCamera(){
+    if(video.srcObject) return true;
     try{
-      if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ throw new Error('unsupported'); }
+      if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ return false; }
       var s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
       video.srcObject=s;
       await video.play();
-      begin(true);
-    }catch(e){
-      err.textContent="Couldn't open the camera. The page may not be opened over HTTPS, or camera access was blocked. You can still use a photo or see the design only.";
-      err.style.display='block';
+      return true;
+    }catch(e){ return false; }
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.opt'), function(b){
+    b.addEventListener('click', function(){
+      chosen=b.getAttribute('data-id');
+      Array.prototype.forEach.call(document.querySelectorAll('.opt'), function(o){
+        var on=(o===b); o.classList.toggle('on',on); o.setAttribute('aria-checked',on?'true':'false');
+      });
+    });
+  });
+  $('cont').addEventListener('click', async function(){
+    if(busy) return;
+    if(!chosen){
+      var g=$('opts'); g.classList.remove('nudge'); void g.offsetWidth; g.classList.add('nudge');
+      return;
     }
+    busy=true; applyType();
+    var ok=await startCamera();
+    busy=false;
+    live=''; found=false; det.streak=0;
+    begin(ok);
+    if(!ok){ toast("Couldn't open the camera, so you're seeing the design only."); }
   });
-  $('photo').addEventListener('change', function(e){
-    var f=e.target.files && e.target.files[0];
-    if(!f) return;
-    still.src=URL.createObjectURL(f);
-    still.style.display='block';
-    video.style.display='none';
-    begin(false);
+  Array.prototype.forEach.call(document.querySelectorAll('[data-stub]'), function(b){
+    b.addEventListener('click', function(){ toast('Not part of this prototype'); });
   });
-  $('skip').addEventListener('click', function(){ begin(false); });
 
   $('tbtn').addEventListener('click', function(){ $('tpanel').classList.toggle('open'); });
   $('tpanel').addEventListener('click', function(e){
@@ -239,10 +304,15 @@ h1{text-wrap:balance;margin:0 0 6px;font-size:17px;font-weight:600;line-height:1
     det.on=!det.on; det.streak=0;
     $('tdet').textContent='Auto-detect: '+(det.on?'on':'off');
   });
+  $('tsel').addEventListener('click', function(){
+    $('tpanel').classList.remove('open'); $('fallback').classList.add('hidden');
+    det.active=false; clearTimeout(timer); $('selector').classList.remove('hidden');
+  });
   $('treset').addEventListener('click', function(){ reset(); $('tpanel').classList.remove('open'); });
 
   $('nocode').addEventListener('click', function(){ $('fallback').classList.remove('hidden'); });
   $('back').addEventListener('click', reset);
+  setTimeout(initDetect,300);
 })();
 </script>
 </body>
