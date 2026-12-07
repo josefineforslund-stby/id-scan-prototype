@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>ID scan prototype</title>
+<style>
+:root{--ring:#fff;--ok:#3ddc84}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#0b0b0b;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;overscroll-behavior:none}
+button{font:inherit;color:inherit;cursor:pointer}
+.screen{position:relative;width:100%;max-width:430px;height:100vh;height:100dvh;margin:0 auto;overflow:hidden;background:#17120f}
+#video,#still{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#still{display:none}
+.stage{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 5% 8vh;padding-bottom:8dvh;text-align:center}
+h1,.helper,.chip{position:relative;z-index:2}
+h1{margin:0 0 6px;font-size:17px;font-weight:600;line-height:1.3}
+.helper{margin:0;font-size:15px;line-height:1.4;color:rgba(255,255,255,.88)}
+.frame{position:relative;width:100%;margin-top:40px;aspect-ratio:1.586;border:4px solid var(--ring);border-radius:26px;box-shadow:inset 0 0 0 3px rgba(0,0,0,.85),0 0 0 2px rgba(0,0,0,.85),0 0 0 200vmax rgba(0,0,0,.5);transition:border-color .25s}
+.line{position:absolute;left:6%;right:6%;height:2px;border-radius:1px;background:#fff;transition:background .25s}
+.l1{bottom:9%}.l2{bottom:18.5%}.l3{bottom:28%}
+.chip{min-height:24px;margin-top:28px;font-size:16px;font-weight:600;line-height:24px;transition:opacity .2s}
+.link{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 6vh);bottom:calc(env(safe-area-inset-bottom) + 6dvh);background:none;border:0;padding:12px 16px;font-size:17px;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.found .frame{border-color:var(--ok)}
+.found .line{background:var(--ok)}
+.found .link{display:none}
+.tbtn{z-index:5;position:absolute;top:calc(env(safe-area-inset-top) + 10px);right:12px;width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.16);opacity:.45;font-size:18px;line-height:1}
+.tpanel{z-index:6;position:absolute;top:calc(env(safe-area-inset-top) + 54px);right:12px;display:none;flex-direction:column;gap:2px;min-width:190px;padding:8px;border-radius:12px;background:rgba(20,20,20,.94)}
+.tpanel.open{display:flex}
+.tpanel small{padding:4px 10px 6px;font-size:12px;color:rgba(255,255,255,.6)}
+.tpanel button{padding:10px;border:0;border-radius:8px;background:none;text-align:left;font-size:14px}
+.tpanel button:active{background:rgba(255,255,255,.14)}
+.overlay{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:32px;background:#121212;text-align:center}
+.overlay h2{margin:0;font-size:20px;font-weight:600}
+.overlay p{margin:0;max-width:300px;font-size:15px;line-height:1.5;color:rgba(255,255,255,.75)}
+.btn{display:inline-block;width:100%;max-width:300px;padding:14px 18px;border:0;border-radius:14px;background:#fff;color:#111;font-size:16px;font-weight:600;text-align:center}
+.btn.alt{background:rgba(255,255,255,.14);color:#fff;font-weight:500}
+#err{display:none;color:#ffb4a8}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="screen" id="screen">
+  <video id="video" playsinline muted autoplay></video>
+  <img id="still" alt="">
+
+  <div class="stage">
+    <h1 id="title">Fit the code within the frame</h1>
+    <p class="helper" id="helper">It is located at the bottom, usually on the back.</p>
+    <div class="frame" aria-hidden="true">
+      <div class="line l3"></div><div class="line l2"></div><div class="line l1"></div>
+    </div>
+    <div class="chip" id="chip" aria-live="polite"></div>
+  </div>
+
+  <button class="link" id="nocode">My ID doesn't have a code</button>
+
+  <button class="tbtn" id="tbtn" aria-label="Test controls">&middot;&middot;&middot;</button>
+  <div class="tpanel" id="tpanel">
+    <small>Test controls (simulated)</small>
+    <button data-hint="Move closer">Show: Move closer</button>
+    <button data-hint="Hold still">Show: Hold still</button>
+    <button data-hint="Too much glare">Show: Too much glare</button>
+    <button data-hint="">Clear hint</button>
+    <button id="tfound">Code found</button>
+    <button id="treset">Reset</button>
+  </div>
+
+  <div class="overlay hidden" id="fallback">
+    <h2>No problem</h2>
+    <p>Fill in your details instead. This is where that screen would start.</p>
+    <button class="btn" id="back">Back to scan</button>
+  </div>
+
+  <div class="overlay" id="start">
+    <h2>ID scan prototype</h2>
+    <p>This shows the scan screen over a live view from your camera. Nothing is recorded or sent anywhere, and nothing is scanned.</p>
+    <p id="err"></p>
+    <button class="btn" id="cam">Start camera</button>
+    <label class="btn alt">Use a photo instead
+      <input id="photo" type="file" accept="image/*" capture="environment" hidden>
+    </label>
+    <button class="btn alt" id="skip">Show design only</button>
+  </div>
+</main>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var screen=$('screen'), video=$('video'), still=$('still'), chip=$('chip');
+  var title=$('title'), helper=$('helper');
+  var TEXT={
+    title:'Fit the code within the frame',
+    helper:'It is located at the bottom, usually on the back.',
+    other:"Can't find the code? Try the other side."
+  };
+  var live='', found=false, hintShown=false, timer=null;
+
+  function render(){
+    if(found){
+      title.textContent='Got it';
+      helper.textContent='Reading your details…';
+      chip.textContent='';
+      screen.classList.add('found');
+      return;
+    }
+    screen.classList.remove('found');
+    title.textContent=TEXT.title;
+    helper.textContent=TEXT.helper;
+    chip.textContent = live || (hintShown ? TEXT.other : '');
+  }
+  function startTimer(){
+    clearTimeout(timer);
+    hintShown=false;
+    timer=setTimeout(function(){ hintShown=true; render(); },5000);
+  }
+  function begin(){
+    $('start').classList.add('hidden');
+    startTimer(); render();
+  }
+  function reset(){
+    live=''; found=false;
+    $('fallback').classList.add('hidden');
+    startTimer(); render();
+  }
+
+  $('cam').addEventListener('click', async function(){
+    var err=$('err'); err.style.display='none';
+    try{
+      if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ throw new Error('unsupported'); }
+      var s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
+      video.srcObject=s;
+      await video.play();
+      begin();
+    }catch(e){
+      err.textContent="Couldn't open the camera. The page may not be opened over HTTPS, or camera access was blocked. You can still use a photo or see the design only.";
+      err.style.display='block';
+    }
+  });
+  $('photo').addEventListener('change', function(e){
+    var f=e.target.files && e.target.files[0];
+    if(!f) return;
+    still.src=URL.createObjectURL(f);
+    still.style.display='block';
+    video.style.display='none';
+    begin();
+  });
+  $('skip').addEventListener('click', begin);
+
+  $('tbtn').addEventListener('click', function(){ $('tpanel').classList.toggle('open'); });
+  $('tpanel').addEventListener('click', function(e){
+    var b=e.target.closest('button'); if(!b) return;
+    if(b.hasAttribute('data-hint')){ live=b.getAttribute('data-hint'); found=false; render(); }
+  });
+  $('tfound').addEventListener('click', function(){
+    found=true; clearTimeout(timer); render();
+    try{ if(navigator.vibrate) navigator.vibrate(40); }catch(e){}
+    $('tpanel').classList.remove('open');
+  });
+  $('treset').addEventListener('click', function(){ reset(); $('tpanel').classList.remove('open'); });
+
+  $('nocode').addEventListener('click', function(){ $('fallback').classList.remove('hidden'); });
+  $('back').addEventListener('click', reset);
+})();
+</script>
+</body>
+</html>
