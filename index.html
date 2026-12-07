@@ -6,6 +6,9 @@
 <meta name="theme-color" content="#000000">
 <title>ID scan prototype</title>
 <style>
+@font-face{font-family:"Strawberry Sans Text";src:url("fonts/StrawberrySansText-Regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Strawberry Sans Text";src:url("fonts/StrawberrySansText-Bold.woff2") format("woff2");font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:"Strawberry Sans Display";src:url("fonts/StrawberrySansDisplay-Medium.woff2") format("woff2");font-weight:500;font-style:normal;font-display:swap}
 :root{--ring:#fff;--ok:#3ddc84;--dim:.72}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#0b0b0b;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;overscroll-behavior:none}
@@ -64,11 +67,45 @@ h1,.helper{transition:opacity .3s ease}
 .opts.nudge .opt{animation:nudge .3s ease}
 @keyframes nudge{0%,100%{transform:none}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 .sticky{display:flex;flex-direction:column;gap:12px;padding:16px 16px calc(24px + env(safe-area-inset-bottom));border-top:1px solid #f7f5f3;background:#fff}
-.sbtn{width:100%;height:48px;padding:12px 16px;border:0;border-radius:12px;font-size:16px;line-height:24px;font-weight:700;color:#121110}
+.sbtn{width:100%;height:48px;padding:12px 16px;border:0;border-radius:12px;font-family:"Strawberry Sans Text",-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;font-size:16px;line-height:24px;font-weight:700;color:#121110;white-space:nowrap}
 .sbtn.primary{background:#fc5e58}
 .sbtn.ghost{background:#f7f5f3}
 .toast{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 190px);z-index:30;padding:12px 16px;border-radius:12px;background:#121110;color:#fff;font-size:14px;line-height:20px;text-align:center;opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s;pointer-events:none}
 .toast.show{opacity:1;transform:none}
+
+.confirm{position:absolute;inset:0;z-index:12;display:flex;flex-direction:column;justify-content:space-between;background:#fff;color:#121110;font-family:"Strawberry Sans Text",-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif}
+.cf-body{flex:1;overflow:auto;padding:32px 16px 16px}
+.fields{display:flex;flex-direction:column;gap:16px;margin-top:40px}
+.fld{display:flex;flex-direction:column;gap:8px}
+.fld label{padding:0 4px;font-size:12px;line-height:14px;color:#121110}
+.fld label .req{color:#74706d}
+.fld label.dis{color:#74706d}
+.box{display:flex;align-items:center;gap:8px;min-height:56px;padding:16px;border:1px solid #74706d;border-radius:16px;background:#f7f5f3}
+.box:focus-within{border-color:#121110}
+.box.dis{border-color:#d8d4d0}
+.box input{flex:1;min-width:0;border:0;padding:0;background:transparent;font:inherit;font-size:16px;line-height:24px;color:#121110;outline:none}
+.box input::placeholder{color:#74706d;opacity:1}
+.box input:disabled{color:#74706d;opacity:1}
+.picker{display:flex;align-items:center;gap:4px;padding-right:8px;font-size:16px;line-height:24px;color:#000;white-space:nowrap}
+.dlg-scrim{position:absolute;inset:0;z-index:60;background:rgba(18,17,16,.5);display:flex;align-items:center;justify-content:center;padding:24px}
+.dlg{width:100%;max-width:340px;padding:24px;border-radius:16px;background:#fff;color:#121110;text-align:left}
+.dlg h3{margin:0 0 8px;font-family:"Strawberry Sans Display","Strawberry Sans Text",-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;font-size:20px;line-height:28px;font-weight:500}
+.dlg p{margin:0 0 24px;font-size:14px;line-height:20px;color:#403d3b}
+.dlg .acts{display:flex;flex-direction:row;gap:12px;margin-top:24px}
+.dlg .acts .sbtn{flex:1 1 0;min-width:0}
+.sheet-scrim{position:absolute;inset:0;z-index:40;background:rgba(18,17,16,.5);display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:100%;max-height:90%;display:flex;flex-direction:column;background:#fff;color:#121110;border-radius:16px 16px 0 0;animation:sheetup .3s ease-out}
+@keyframes sheetup{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+.sheet-h{display:flex;align-items:center;gap:8px;padding:20px 16px}
+.sheet-h h2{flex:1;margin:0;font-family:"Strawberry Sans Display","Strawberry Sans Text",-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;font-size:24px;line-height:32px;font-weight:500}
+.sheet-x{flex:none;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:#f7f5f3;color:#121110;display:flex;align-items:center;justify-content:center}
+.sheet-b{flex:1;overflow:auto;display:flex;flex-direction:column;gap:24px;padding:4px 16px}
+.faq{display:flex;flex-direction:column;gap:4px}
+.faq b{font-size:16px;line-height:24px;font-weight:700}
+.faq p{margin:0;font-size:14px;line-height:20px}
+.sheet-f{padding:16px 16px 0;border-top:1px solid #f7f5f3}
+.sheet-f .sbtn{width:100%}
+.sheet-f .hi{width:144px;height:5px;margin:12px auto calc(8px + env(safe-area-inset-bottom));border-radius:100px;background:#121110}
 .hidden{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.tick{stroke-dashoffset:0}}
 </style>
@@ -127,11 +164,64 @@ h1,.helper{transition:opacity .3s ease}
     </div>
     <div class="sticky">
       <button class="sbtn primary" id="cont">Continue</button>
-      <button class="sbtn ghost" data-stub>How identity verification works</button>
+      <button class="sbtn ghost" id="how">How identity verification works</button>
     </div>
   </div>
 
   <div class="toast" id="toast" role="status"></div>
+
+  <div class="confirm hidden" id="confirm" role="region" aria-label="Confirm your details">
+    <div class="tb">
+      <button class="gbtn" id="cback" aria-label="Back"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+      <div class="tb-title">Step 2 of 3</div>
+      <button class="gbtn" data-stub aria-label="Close"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="cf-body">
+      <div class="sel-head">
+        <h2>Confirm your details</h2>
+        <p>Your identity is verified. Make sure to add your contact details in case we need to reach you.</p>
+      </div>
+      <div class="fields">
+        <div class="fld"><label class="dis" for="fn">First name</label><div class="box dis"><input id="fn" value="Josefine" disabled></div></div>
+        <div class="fld"><label class="dis" for="ln">Last name</label><div class="box dis"><input id="ln" value="Forslund" disabled></div></div>
+        <div class="fld"><label class="dis" for="dob">Date of birth</label><div class="box dis"><input id="dob" value="1995-08-06" disabled></div></div>
+        <div class="fld"><label for="email">Email address <span class="req">(required)</span></label><div class="box"><input type="email" id="email" placeholder="Email address" autocomplete="email"></div></div>
+        <div class="fld"><label for="phone">Phone number <span class="req">(required)</span></label><div class="box"><span class="picker"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><clipPath id="fc"><circle cx="12" cy="12" r="12"/></clipPath><g clip-path="url(#fc)"><rect width="24" height="24" fill="#006aa7"/><rect x="7" width="4" height="24" fill="#fecc00"/><rect y="10" width="24" height="4" fill="#fecc00"/></g></svg>+46<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#121110" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><input type="tel" id="phone" placeholder="Phone number" autocomplete="tel"></div></div>
+      </div>
+    </div>
+    <div class="sticky"><button class="sbtn primary" id="cnext">Continue</button></div>
+  </div>
+
+  <div class="sheet-scrim hidden" id="sheet">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-t">
+      <div class="sheet-h">
+        <h2 id="sheet-t">Identity verification</h2>
+        <button class="sheet-x" id="sheet-x" aria-label="Close"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="sheet-b">
+        <div class="faq"><b>I'm a recurring guest, why do I need to verify my ID?</b><p>It's a legal requirement for all hotel stays. Verifying once per booking keeps things quick and secure for you.</p></div>
+        <div class="faq"><b>What type of ID do I need?</b><p>It depends on where you're travelling from. Nordic guests can use any valid photo ID. Schengen guests need a passport or ID card. All other guests need a passport.</p></div>
+        <div class="faq"><b>Is my ID data stored securely?</b><p>Yes. Your information is encrypted and only used for guest verification. We don't share it with third parties.</p></div>
+        <div class="faq"><b>What if I don't have my ID with me right now?</b><p>No worries — you can complete the verification later. Just make sure it's done before you arrive at the hotel.</p></div>
+        <div class="faq"><b>Do my companions also need to verify their ID?</b><p>Yes. Every guest staying in the room needs to verify their identity. Share the booking so they can do it on their own device.</p></div>
+      </div>
+      <div class="sheet-f">
+        <button class="sbtn primary" id="sheet-close">Close</button>
+        <div class="hi" aria-hidden="true"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dlg-scrim hidden" id="dlg">
+    <div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlg-t" aria-describedby="dlg-d">
+      <h3 id="dlg-t">Verify again?</h3>
+      <p id="dlg-d">Going back will remove the ID details you just scanned. You'll need to scan your ID again.</p>
+      <div class="acts">
+        <button class="sbtn ghost" id="dlg-cancel">Cancel</button>
+        <button class="sbtn primary" id="dlg-ok">Verify again</button>
+      </div>
+    </div>
+  </div>
 </main>
 
 <script>
@@ -173,7 +263,7 @@ h1,.helper{transition:opacity .3s ease}
   function setStatus(t){ $('dstatus').textContent=t; }
   function succeed(){
     if(found) return;
-    found=true; clearTimeout(timer); render();
+    found=true; clearTimeout(timer); render(); scheduleConfirm();
     try{ if(navigator.vibrate) navigator.vibrate(40); }catch(e){}
   }
   function loadScript(src){
@@ -243,7 +333,7 @@ h1,.helper{transition:opacity .3s ease}
     if(isLive===true){ startDetect(); } else { setStatus('Detection: off (no live camera)'); }
   }
   function reset(){
-    live=''; found=false; det.streak=0;
+    live=''; found=false; det.streak=0; hideConfirm(); closeSheet(); closeDlg();
     $('fallback').classList.add('hidden');
     startTimer(); render();
   }
@@ -294,6 +384,34 @@ h1,.helper{transition:opacity .3s ease}
     b.addEventListener('click', function(){ toast('Not part of this prototype'); });
   });
 
+  var confirmTimer=null, CONFIRM_DELAY=2500;
+  function scheduleConfirm(){ clearTimeout(confirmTimer); confirmTimer=setTimeout(showConfirm, CONFIRM_DELAY); }
+  function showConfirm(){ $('tpanel').classList.remove('open'); $('confirm').classList.remove('hidden'); }
+  function hideConfirm(){ clearTimeout(confirmTimer); $('confirm').classList.add('hidden'); }
+  function openDlg(){ $('dlg').classList.remove('hidden'); $('dlg-cancel').focus(); }
+  function closeDlg(){ $('dlg').classList.add('hidden'); }
+  function openSheet(){ $('sheet').classList.remove('hidden'); $('sheet-x').focus(); }
+  function closeSheet(){ $('sheet').classList.add('hidden'); }
+  function verifyAgain(){
+    closeDlg(); hideConfirm();
+    $('email').value=''; $('phone').value='';
+    live=''; found=false; det.streak=0;
+    startTimer(); render();
+  }
+  $('cback').addEventListener('click', openDlg);
+  $('dlg-cancel').addEventListener('click', closeDlg);
+  $('dlg-ok').addEventListener('click', verifyAgain);
+  $('cnext').addEventListener('click', function(){ toast("The next step isn't part of this prototype"); });
+  $('how').addEventListener('click', openSheet);
+  $('sheet-x').addEventListener('click', closeSheet);
+  $('sheet-close').addEventListener('click', closeSheet);
+  $('sheet').addEventListener('click', function(e){ if(e.target===this) closeSheet(); });
+  document.addEventListener('keydown', function(e){
+    if(e.key!=='Escape') return;
+    if(!$('dlg').classList.contains('hidden')) closeDlg();
+    else if(!$('sheet').classList.contains('hidden')) closeSheet();
+  });
+
   $('tbtn').addEventListener('click', function(){ $('tpanel').classList.toggle('open'); });
   $('tpanel').addEventListener('click', function(e){
     var b=e.target.closest('button'); if(!b) return;
@@ -306,7 +424,7 @@ h1,.helper{transition:opacity .3s ease}
   });
   $('tsel').addEventListener('click', function(){
     $('tpanel').classList.remove('open'); $('fallback').classList.add('hidden');
-    det.active=false; clearTimeout(timer); $('selector').classList.remove('hidden');
+    det.active=false; clearTimeout(timer); hideConfirm(); closeSheet(); closeDlg(); $('selector').classList.remove('hidden');
   });
   $('treset').addEventListener('click', function(){ reset(); $('tpanel').classList.remove('open'); });
 
