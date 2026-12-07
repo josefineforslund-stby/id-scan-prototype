@@ -21,9 +21,10 @@ h1{text-wrap:balance;margin:0 0 6px;font-size:17px;font-weight:600;line-height:1
 .frame{position:relative;width:100%;margin-top:40px;aspect-ratio:1.586;border:4px solid var(--ring);border-radius:26px;box-shadow:inset 0 0 0 3px rgba(0,0,0,.85),0 0 0 2px rgba(0,0,0,.85),0 0 0 200vmax rgba(0,0,0,var(--dim));transition:border-color .25s}
 .line{position:absolute;left:6%;right:6%;height:2px;border-radius:1px;background:#fff;transition:background .25s}
 .l1{bottom:9%}.l2{bottom:18.5%}.l3{bottom:28%}
-.chipwrap{min-height:40px;margin-top:24px;display:flex;align-items:center;justify-content:center}
+.chipwrap{height:40px;margin-top:40px;display:flex;align-items:flex-start;justify-content:center}
 .chip{padding:9px 16px;border-radius:999px;background:#fff;color:#111;font-size:15px;font-weight:600;line-height:22px}
-.chip:empty{display:none}
+.chip{opacity:0;transform:translateY(6px);transition:opacity .4s ease,transform .4s ease;pointer-events:none}
+.chip.show{opacity:1;transform:none}
 .link{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 6vh);bottom:calc(env(safe-area-inset-bottom) + 6dvh);background:none;border:0;padding:12px 16px;font-size:17px;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 .found .frame{border-color:var(--ok)}
 .found .line{background:var(--ok)}
@@ -50,8 +51,8 @@ h1{text-wrap:balance;margin:0 0 6px;font-size:17px;font-weight:600;line-height:1
   <img id="still" alt="">
 
   <div class="stage">
-    <h1 id="title">Make sure the code is visible in the frame</h1>
-    <p class="helper" id="helper">The code is usually at the bottom, on the back of the ID.</p>
+    <h1 id="title">Make sure the whole code is visible in the frame</h1>
+    <p class="helper" id="helper">It's usually at the bottom, on the back of the ID.</p>
     <div class="frame" aria-hidden="true">
       <div class="line l3"></div><div class="line l2"></div><div class="line l1"></div>
     </div>
@@ -95,24 +96,28 @@ h1{text-wrap:balance;margin:0 0 6px;font-size:17px;font-weight:600;line-height:1
   var screen=$('screen'), video=$('video'), still=$('still'), chip=$('chip');
   var title=$('title'), helper=$('helper');
   var TEXT={
-    title:'Make sure the code is visible in the frame',
-    helper:"The code is usually at the bottom, on the back of the ID.",
+    title:'Make sure the whole code is visible in the frame',
+    helper:"It's usually at the bottom, on the back of the ID.",
     other:"Can't find the code? Try the other side."
   };
   var live='', found=false, hintShown=false, timer=null;
 
+  function setChip(t){
+    if(t){ chip.textContent=t; chip.setAttribute('aria-hidden','false'); chip.classList.add('show'); }
+    else { chip.setAttribute('aria-hidden','true'); chip.classList.remove('show'); }
+  }
   function render(){
     if(found){
       title.textContent='Got it';
       helper.textContent='Reading your details…';
-      chip.textContent='';
+      setChip('');
       screen.classList.add('found');
       return;
     }
     screen.classList.remove('found');
     title.textContent=TEXT.title;
     helper.textContent=TEXT.helper;
-    chip.textContent = live || (hintShown ? TEXT.other : '');
+    setChip(live || (hintShown ? TEXT.other : ''));
   }
   function startTimer(){
     clearTimeout(timer);
