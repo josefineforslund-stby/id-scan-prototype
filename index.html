@@ -69,6 +69,8 @@ h1{text-wrap:balance;margin:0 0 6px;font-size:17px;font-weight:600;line-height:1
     <button data-hint="Too much glare">Show: Too much glare</button>
     <button data-hint="">Clear hint</button>
     <button id="tfound">Code found</button>
+    <button id="tdet">Auto-detect: on</button>
+    <small id="dstatus">Detection: waiting for camera</small>
     <button id="treset">Reset</button>
   </div>
 
@@ -96,8 +98,8 @@ h1{text-wrap:balance;margin:0 0 6px;font-size:17px;font-weight:600;line-height:1
   var screen=$('screen'), video=$('video'), still=$('still'), chip=$('chip');
   var title=$('title'), helper=$('helper');
   var TEXT={
-    title:'Fit the code in the frame',
-    helper:"The code is usually placed at the bottom, on the back of the ID.",
+    title:'Make sure the whole code is visible in the frame',
+    helper:"It's usually at the bottom, on the back of the ID.",
     other:"Can't find the code? Try the other side."
   };
   var live='', found=false, hintShown=false, timer=null;
@@ -124,12 +126,82 @@ h1{text-wrap:balance;margin:0 0 6px;font-size:17px;font-weight:600;line-height:1
     hintShown=false;
     timer=setTimeout(function(){ hintShown=true; render(); },8000);
   }
-  function begin(){
+
+  var det={on:true,active:false,state:'idle',worker:null,streak:0,timer:null};
+  function setStatus(t){ $('dstatus').textContent=t; }
+  function succeed(){
+    if(found) return;
+    found=true; clearTimeout(timer); render();
+    try{ if(navigator.vibrate) navigator.vibrate(40); }catch(e){}
+  }
+  function loadScript(src){
+    return new Promise(function(res,rej){
+      var el=document.createElement('script'); el.src=src; el.onload=res; el.onerror=rej;
+      document.head.appendChild(el);
+    });
+  }
+  async function initDetect(){
+    if(det.worker||det.state==='loading') return;
+    det.state='loading'; setStatus('Detection: loading…');
+    try{
+      await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
+      det.worker=await Tesseract.createWorker('eng');
+      await det.worker.setParameters({
+        tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<',
+        tessedit_pageseg_mode:'6'
+      });
+      det.state='ready'; setStatus('Detection: on');
+    }catch(e){ det.state='error'; setStatus('Detection: unavailable'); }
+  }
+  function frameCrop(){
+    var vw=video.videoWidth, vh=video.videoHeight;
+    if(!vw||!vh) return null;
+    var fr=document.querySelector('.frame').getBoundingClientRect();
+    var sc=screen.getBoundingClientRect();
+    var k=Math.max(sc.width/vw, sc.height/vh);
+    var ox=(vw*k-sc.width)/2, oy=(vh*k-sc.height)/2;
+    var x=fr.left-sc.left, y=fr.top-sc.top+fr.height*0.45, w=fr.width, h=fr.height*0.55;
+    return {sx:(x+ox)/k, sy:(y+oy)/k, sw:w/k, sh:h/k};
+  }
+  function looksLikeCode(text){
+    var lines=text.split('\n').map(function(l){ return l.replace(/\s+/g,''); })
+      .filter(function(l){ return l.length>=20; });
+    var good=lines.filter(function(l){ return (l.match(/</g)||[]).length>=3; });
+    return {ok:good.length>=2, n:good.length};
+  }
+  var cv=document.createElement('canvas');
+  async function tick(){
+    det.timer=null;
+    try{
+      if(det.active&&det.on&&!found&&det.state==='ready'&&!document.hidden&&$('fallback').classList.contains('hidden')){
+        var c=frameCrop();
+        if(c){
+          cv.width=1000; cv.height=Math.max(60,Math.round(1000*c.sh/c.sw));
+          var ctx=cv.getContext('2d');
+          try{ ctx.filter='grayscale(1) contrast(1.5)'; }catch(e){}
+          ctx.drawImage(video,c.sx,c.sy,c.sw,c.sh,0,0,cv.width,cv.height);
+          var r=await det.worker.recognize(cv);
+          var res=looksLikeCode(r.data.text||'');
+          det.streak=res.ok?det.streak+1:0;
+          setStatus('Detection: on ('+res.n+' code-like lines)');
+          if(det.streak>=2) succeed();
+        }
+      }
+    }catch(e){}
+    det.timer=setTimeout(tick,400);
+  }
+  function startDetect(){
+    det.active=true; det.streak=0;
+    initDetect();
+    if(!det.timer) det.timer=setTimeout(tick,400);
+  }
+  function begin(isLive){
     $('start').classList.add('hidden');
     startTimer(); render();
+    if(isLive===true){ startDetect(); } else { setStatus('Detection: off (no live camera)'); }
   }
   function reset(){
-    live=''; found=false;
+    live=''; found=false; det.streak=0;
     $('fallback').classList.add('hidden');
     startTimer(); render();
   }
@@ -141,7 +213,7 @@ h1{text-wrap:balance;margin:0 0 6px;font-size:17px;font-weight:600;line-height:1
       var s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
       video.srcObject=s;
       await video.play();
-      begin();
+      begin(true);
     }catch(e){
       err.textContent="Couldn't open the camera. The page may not be opened over HTTPS, or camera access was blocked. You can still use a photo or see the design only.";
       err.style.display='block';
@@ -153,19 +225,19 @@ h1{text-wrap:balance;margin:0 0 6px;font-size:17px;font-weight:600;line-height:1
     still.src=URL.createObjectURL(f);
     still.style.display='block';
     video.style.display='none';
-    begin();
+    begin(false);
   });
-  $('skip').addEventListener('click', begin);
+  $('skip').addEventListener('click', function(){ begin(false); });
 
   $('tbtn').addEventListener('click', function(){ $('tpanel').classList.toggle('open'); });
   $('tpanel').addEventListener('click', function(e){
     var b=e.target.closest('button'); if(!b) return;
     if(b.hasAttribute('data-hint')){ live=b.getAttribute('data-hint'); found=false; render(); }
   });
-  $('tfound').addEventListener('click', function(){
-    found=true; clearTimeout(timer); render();
-    try{ if(navigator.vibrate) navigator.vibrate(40); }catch(e){}
-    $('tpanel').classList.remove('open');
+  $('tfound').addEventListener('click', function(){ succeed(); $('tpanel').classList.remove('open'); });
+  $('tdet').addEventListener('click', function(){
+    det.on=!det.on; det.streak=0;
+    $('tdet').textContent='Auto-detect: '+(det.on?'on':'off');
   });
   $('treset').addEventListener('click', function(){ reset(); $('tpanel').classList.remove('open'); });
 
