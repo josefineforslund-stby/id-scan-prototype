@@ -235,6 +235,8 @@ h1,.helper{transition:opacity .3s ease}
     other:"Can't find the code? Try the other side."
   };
   var live='', found=false, hintShown=false, timer=null;
+  var autoKind='', closeDue=false, closeTimer=null, glareN=0, stillN=0, prevPx=null;
+  var hintMap={glare:'Too much glare', still:'Hold still', close:'Move closer'};
 
   function setChip(t){
     if(t){ chip.textContent=t; chip.setAttribute('aria-hidden','false'); chip.classList.add('show'); }
@@ -251,7 +253,7 @@ h1,.helper{transition:opacity .3s ease}
     screen.classList.remove('found');
     title.textContent=TEXT.title;
     helper.textContent=TEXT.helper;
-    setChip(live || (hintShown && chosen!=='passport' ? TEXT.other : ''));
+    setChip(live || ((autoKind==='glare'||autoKind==='still') ? hintMap[autoKind] : '') || (hintShown && chosen!=='passport' ? TEXT.other : '') || (autoKind==='close' ? hintMap.close : ''));
   }
   function startTimer(){
     clearTimeout(timer);
@@ -259,11 +261,41 @@ h1,.helper{transition:opacity .3s ease}
     timer=setTimeout(function(){ hintShown=true; render(); },8000);
   }
 
+  var mc=document.createElement('canvas');
+  function stopHints(){ clearTimeout(closeTimer); closeDue=false; autoKind=''; glareN=0; stillN=0; prevPx=null; }
+  function startHintClock(){
+    clearTimeout(closeTimer);
+    closeTimer=setTimeout(function(){ closeDue=true; setAuto(); },4000);
+  }
+  function setAuto(){
+    var k=(glareN>=3)?'glare':(stillN>=3)?'still':(closeDue?'close':'');
+    if(k!==autoKind){ autoKind=k; render(); }
+  }
+  // Simple checks on a small grayscale copy of the code area:
+  // lots of near-white pixels = glare; big change between frames = hold still.
+  function analyse(c){
+    var W=96, H=60;
+    mc.width=W; mc.height=H;
+    var ctx=mc.getContext('2d');
+    ctx.drawImage(video,c.sx,c.sy,c.sw,c.sh,0,0,W,H);
+    var d=ctx.getImageData(0,0,W,H).data, n=W*H, bright=0, px=new Uint8Array(n), i, j, lum;
+    for(i=0,j=0;i<n;i++,j+=4){
+      lum=0.299*d[j]+0.587*d[j+1]+0.114*d[j+2];
+      px[i]=lum;
+      if(lum>248) bright++;
+    }
+    var hadPrev=!!prevPx, diff=0;
+    if(hadPrev){ for(i=0;i<n;i++){ diff+=Math.abs(px[i]-prevPx[i]); } diff/=n; }
+    prevPx=px;
+    glareN=(bright/n>0.3)?glareN+1:0;
+    stillN=(hadPrev&&diff>14)?stillN+1:0;
+    setAuto();
+  }
   var det={on:true,active:false,state:'idle',worker:null,streak:0,timer:null};
   function setStatus(t){ $('dstatus').textContent=t; }
   function succeed(){
     if(found) return;
-    found=true; clearTimeout(timer); render(); scheduleConfirm();
+    found=true; clearTimeout(timer); stopHints(); render(); scheduleConfirm();
     try{ if(navigator.vibrate) navigator.vibrate(40); }catch(e){}
   }
   function loadScript(src){
@@ -305,18 +337,21 @@ h1,.helper{transition:opacity .3s ease}
   async function tick(){
     det.timer=null;
     try{
-      if(det.active&&det.on&&!found&&det.state==='ready'&&!document.hidden&&$('fallback').classList.contains('hidden')){
+      if(det.active&&!found&&!document.hidden&&$('fallback').classList.contains('hidden')){
         var c=frameCrop();
         if(c){
-          cv.width=900; cv.height=Math.max(60,Math.round(900*c.sh/c.sw));
-          var ctx=cv.getContext('2d');
-          try{ ctx.filter='grayscale(1) contrast(1.5)'; }catch(e){}
-          ctx.drawImage(video,c.sx,c.sy,c.sw,c.sh,0,0,cv.width,cv.height);
-          var r=await det.worker.recognize(cv);
-          var res=looksLikeCode(r.data.text||'');
-          det.streak=res.ok?2:(res.weak?det.streak+1:0);
-          setStatus('Detection: on ('+res.n+' code-like lines)');
-          if(det.streak>=2) succeed();
+          analyse(c);
+          if(det.on&&det.state==='ready'){
+            cv.width=900; cv.height=Math.max(60,Math.round(900*c.sh/c.sw));
+            var ctx=cv.getContext('2d');
+            try{ ctx.filter='grayscale(1) contrast(1.5)'; }catch(e){}
+            ctx.drawImage(video,c.sx,c.sy,c.sw,c.sh,0,0,cv.width,cv.height);
+            var r=await det.worker.recognize(cv);
+            var res=looksLikeCode(r.data.text||'');
+            det.streak=res.ok?2:(res.weak?det.streak+1:0);
+            setStatus('Detection: on ('+res.n+' code-like lines)');
+            if(det.streak>=2) succeed();
+          }
         }
       }
     }catch(e){}
@@ -329,11 +364,11 @@ h1,.helper{transition:opacity .3s ease}
   }
   function begin(isLive){
     $('selector').classList.add('hidden');
-    startTimer(); render();
-    if(isLive===true){ startDetect(); } else { setStatus('Detection: off (no live camera)'); }
+    startTimer(); stopHints(); render();
+    if(isLive===true){ startHintClock(); startDetect(); } else { setStatus('Detection: off (no live camera)'); }
   }
   function reset(){
-    live=''; found=false; det.streak=0; hideConfirm(); closeSheet(); closeDlg();
+    live=''; found=false; det.streak=0; stopHints(); hideConfirm(); closeSheet(); closeDlg();
     $('fallback').classList.add('hidden');
     startTimer(); render();
   }
@@ -396,7 +431,7 @@ h1,.helper{transition:opacity .3s ease}
     closeDlg(); hideConfirm();
     $('email').value=''; $('phone').value='';
     live=''; found=false; det.streak=0;
-    startTimer(); render();
+    startTimer(); stopHints(); if(det.active) startHintClock(); render();
   }
   $('cback').addEventListener('click', openDlg);
   $('dlg-cancel').addEventListener('click', closeDlg);
@@ -424,7 +459,7 @@ h1,.helper{transition:opacity .3s ease}
   });
   $('tsel').addEventListener('click', function(){
     $('tpanel').classList.remove('open'); $('fallback').classList.add('hidden');
-    det.active=false; clearTimeout(timer); hideConfirm(); closeSheet(); closeDlg(); $('selector').classList.remove('hidden');
+    det.active=false; clearTimeout(timer); stopHints(); hideConfirm(); closeSheet(); closeDlg(); $('selector').classList.remove('hidden');
   });
   $('treset').addEventListener('click', function(){ reset(); $('tpanel').classList.remove('open'); });
 
