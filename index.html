@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#ffffff">
 <title>ID scan prototype</title>
 <style>
 @font-face{font-family:"Strawberry Sans Text";src:url("fonts/StrawberrySansText-Regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
@@ -20,9 +20,9 @@ h1,.helper,.chipwrap{position:relative;z-index:2}
 h1{text-wrap:balance;margin:0 0 6px;font-family:var(--f-text);font-size:16px;font-weight:700;line-height:24px}
 .helper:empty{display:none}
 .helper{margin:0;font-family:var(--f-text);font-size:14px;font-weight:400;line-height:20px;color:rgba(255,255,255,.88)}
-.frame{container-type:inline-size;position:relative;width:100%;margin-top:40px;aspect-ratio:1.586;border:4px solid var(--ring);border-radius:26px;box-shadow:inset 0 0 0 3px rgba(0,0,0,.85),0 0 0 2px rgba(0,0,0,.85),0 0 0 200vmax rgba(0,0,0,var(--dim));transition:border-color .25s}
+.frame{container-type:inline-size;position:relative;width:100%;margin-top:40px;aspect-ratio:1.586;border:4px solid var(--ring);border-radius:26px;box-shadow:0 0 0 200vmax rgba(0,0,0,var(--dim));transition:border-color .25s}
 .line{position:absolute;left:6%;right:6%;height:2px;border-radius:1px;background:#fff;transition:background .25s}
-.mrz{position:absolute;left:6%;right:6%;bottom:9%;display:flex;flex-direction:column;gap:.5em;margin:0;font-family:"OCR-B","Courier New",ui-monospace,Menlo,Consolas,monospace;font-size:4.6cqw;font-weight:700;line-height:1;letter-spacing:0;white-space:pre;color:#fff;text-shadow:0 0 3px rgba(0,0,0,.9),0 1px 6px rgba(0,0,0,.6);pointer-events:none;transition:opacity .25s}
+.mrz{position:absolute;left:6%;right:6%;bottom:9%;display:flex;flex-direction:column;gap:.5em;margin:0;font-family:"OCR-B","Courier New",ui-monospace,Menlo,Consolas,monospace;font-size:4.6cqw;font-weight:700;line-height:1;letter-spacing:0;white-space:pre;color:#fff;pointer-events:none;transition:opacity .25s}
 .mrz.pp{font-size:3.15cqw}
 .mrz span{display:block}
 .chipwrap{height:40px;margin-top:40px;display:flex;align-items:flex-start;justify-content:center}
@@ -434,6 +434,18 @@ h1,.helper{transition:opacity .3s ease}
 
   var confirmTimer=null, CONFIRM_DELAY=2500;
   function scheduleConfirm(){ clearTimeout(confirmTimer); confirmTimer=setTimeout(showConfirm, CONFIRM_DELAY); }
+  // Match Safari's top/bottom bars to the visible screen: white on selector and confirm, dark in the camera view.
+  function syncChrome(){
+    var light = !$('selector').classList.contains('hidden') || !$('confirm').classList.contains('hidden');
+    var col = light ? '#ffffff' : '#0b0b0b';
+    document.documentElement.style.background = col;
+    document.body.style.background = col;
+    var m = document.querySelector('meta[name="theme-color"]');
+    if(m) m.setAttribute('content', col);
+  }
+  var chromeObs = new MutationObserver(syncChrome);
+  ['selector','confirm'].forEach(function(id){ chromeObs.observe($(id), {attributes:true, attributeFilter:['class']}); });
+  syncChrome();
   function showConfirm(){ $('tpanel').classList.remove('open'); $('confirm').classList.remove('hidden'); }
   function hideConfirm(){ clearTimeout(confirmTimer); $('confirm').classList.add('hidden'); }
   function openDlg(){ $('dlg').classList.remove('hidden'); $('dlg-cancel').focus(); }
